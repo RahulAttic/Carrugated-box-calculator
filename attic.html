@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Corrugated Box Calculator</title>
+
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    margin: 20px;
+
+    background: 
+    linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.6)),
+    url('https://images.unsplash.com/photo-1607083206968-13611e3d76db');
+
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+
+    color: white;
+}
+
+/* Header */
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+.logo {
+    width: 60px;
+    height: 60px;
+    background: white;
+    border-radius: 10px;
+    padding: 5px;
+}
+
+/* Title */
+.title {
+    font-size: 32px;
+    font-weight: bold;
+    background: linear-gradient(90deg, #ffcc00, #ff512f, #1e90ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+/* Table */
+table {
+    margin: 20px auto;
+    border-collapse: collapse;
+    background: white;
+    color: black;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.4);
+}
+
+th, td {
+    border: 1px solid #ccc;
+    padding: 8px;
+}
+
+input, select {
+    padding: 6px;
+    width: 90px;
+}
+
+/* Buttons */
+.btn {
+    background: linear-gradient(45deg, #1e90ff, #00c6ff);
+    border: none;
+    color: white;
+    padding: 10px 20px;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 0 10px rgba(0,198,255,0.7);
+}
+
+.btn:hover {
+    opacity: 0.9;
+}
+
+.clear {
+    background: linear-gradient(45deg, #ff4b2b, #ff416c);
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    .header { flex-direction: column; }
+}
+</style>
+
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+    <img src="logo.png" class="logo">
+    <h2 class="title">Corrugated Box Calculator</h2>
+</div>
+
+<select id="unit">
+    <option value="inch">Inch</option>
+    <option value="cm">CM</option>
+</select>
+
+<table id="calcTable">
+<tr>
+    <th>L</th>
+    <th>W</th>
+    <th>H</th>
+    <th>Rate</th>
+    <th>Area</th>
+    <th>Cost</th>
+    <th>Action</th>
+</tr>
+
+<tr>
+    <td><input type="number" step="any"></td>
+    <td><input type="number" step="any"></td>
+    <td><input type="number" step="any"></td>
+    <td><input type="number" step="any"></td>
+    <td class="area"></td>
+    <td class="cost"></td>
+    <td><button onclick="deleteRow(this)">❌</button></td>
+</tr>
+</table>
+
+<button class="btn" onclick="addRow()">➕ Add Row</button>
+<button class="btn" onclick="calculateAll()">Calculate</button>
+<button class="btn clear" onclick="exportExcel()">📥 Export Excel</button>
+
+<h3 id="total"></h3>
+
+<script>
+function addRow() {
+    let table = document.getElementById("calcTable");
+    let row = table.insertRow();
+
+    row.innerHTML = `
+        <td><input type="number" step="any"></td>
+        <td><input type="number" step="any"></td>
+        <td><input type="number" step="any"></td>
+        <td><input type="number" step="any"></td>
+        <td class="area"></td>
+        <td class="cost"></td>
+        <td><button onclick="deleteRow(this)">❌</button></td>
+    `;
+}
+
+function deleteRow(btn) {
+    btn.parentNode.parentNode.remove();
+}
+
+function calculateAll() {
+    let table = document.getElementById("calcTable");
+    let unit = document.getElementById("unit").value;
+    let total = 0;
+
+    for (let i = 1; i < table.rows.length; i++) {
+        let cells = table.rows[i].cells;
+
+        let L = parseFloat(cells[0].children[0].value);
+        let W = parseFloat(cells[1].children[0].value);
+        let H = parseFloat(cells[2].children[0].value);
+        let rate = parseFloat(cells[3].children[0].value);
+
+        if (isNaN(L) || isNaN(W) || isNaN(H) || isNaN(rate)) continue;
+
+        // CM → Inch
+        if (unit === "cm") {
+            L /= 2.54;
+            W /= 2.54;
+            H /= 2.54;
+        }
+
+        let area = ((L + W) * 2 + 2) * (W + H + 1) / 1550;
+        let cost = area * rate;
+
+        cells[4].innerHTML = area.toFixed(6);
+        cells[5].innerHTML = cost.toFixed(2);
+
+        total += cost;
+    }
+
+    document.getElementById("total").innerHTML = "Total Cost: ₹ " + total.toFixed(2);
+}
+
+function exportExcel() {
+    let table = document.getElementById("calcTable");
+    let csv = "L,W,H,Rate,Area,Cost\n";
+
+    for (let i = 1; i < table.rows.length; i++) {
+        let row = table.rows[i];
+        let data = [];
+
+        for (let j = 0; j < 6; j++) {
+            if (j < 4) {
+                data.push(row.cells[j].children[0].value);
+            } else {
+                data.push(row.cells[j].innerText);
+            }
+        }
+        csv += data.join(",") + "\n";
+    }
+
+    let blob = new Blob([csv], { type: "text/csv" });
+    let a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "box_calculation.csv";
+    a.click();
+}
+</script>
+
+</body>
+</html>
